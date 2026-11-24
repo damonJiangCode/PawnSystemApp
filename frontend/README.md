@@ -23,7 +23,8 @@ frontend/src/
 - Folders kebab-case, components `PascalCase.tsx`, hooks `useX.ts`, others `camelCase.ts`. No
   dotted names, at most three folder levels.
 - Screens call the API object for a server module, such as `clientApi` from `api/client.ts`.
-  `api/http.ts` turns error responses into `Error`s that keep the server's `field` and `status`.
+  `api/http.ts` turns error responses into an `ApiError` with the server's `status` and `field`;
+  check it with `instanceof ApiError`. A server that cannot be reached throws a plain `Error`.
 - Only opening and focusing windows goes through Electron, via `getWindowApi()` in `api/window.ts`.
   A new popup needs an entry in `windows/registry.ts`.
 - The server owns validation, calculations and transactions. The frontend requests and renders.

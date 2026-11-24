@@ -21,7 +21,7 @@ import {
   type PrintClient,
 } from "../lib/ticketPrintTemplate";
 import { restoreClientDates } from "./client";
-import { API_BASE_URL, apiUrl, jsonBody, requestJson } from "./http";
+import { API_BASE_URL, ApiError, apiUrl, jsonBody, requestJson } from "./http";
 
 type TicketResponse = Omit<
   Ticket,
@@ -57,7 +57,7 @@ const toTicket = (ticket: TicketResponse): Ticket => ({
 });
 
 const isNotFound = (error: unknown) =>
-  (error as { status?: number }).status === 404;
+  error instanceof ApiError && error.status === 404;
 
 const sendTicket = async (url: URL, init: RequestInit) =>
   toTicket(await requestJson<TicketResponse>(url, init));

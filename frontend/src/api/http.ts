@@ -15,6 +15,20 @@ export const jsonBody = (method: string, body: unknown): RequestInit => ({
   body: JSON.stringify(body),
 });
 
+// The server answered with an error status. `field` names the input it rejected, if any.
+// A request that never reached the server throws a plain Error instead.
+export class ApiError extends Error {
+  readonly status: number;
+  readonly field?: string;
+
+  constructor(message: string, status: number, field?: string) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.field = field;
+  }
+}
+
 export async function requestJson<T>(
   url: URL,
   init: RequestInit = {},
@@ -34,18 +48,15 @@ export async function requestJson<T>(
   if (!response.ok) {
     const body = await response.json().catch(() => null);
     const message = body?.message;
-    const error = new Error(
+    throw new ApiError(
       Array.isArray(message)
         ? message.join("; ")
         : typeof message === "string"
           ? message
           : "Unable to complete the request.",
+      response.status,
+      typeof body?.field === "string" ? body.field : undefined,
     );
-    Object.assign(error, { status: response.status });
-    if (typeof body?.field === "string") {
-      Object.assign(error, { field: body.field });
-    }
-    throw error;
   }
 
   // 204 has no body to parse.
