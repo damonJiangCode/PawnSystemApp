@@ -4,7 +4,7 @@ React, TypeScript and Material UI, built with Vite. npm workspace `@pawnsystem/f
 
 ```text
 frontend/src/
-├── main.tsx      # Entry: the main window, or a popup for `?window=<name>`
+├── index.tsx     # Entry (loaded by index.html): the main window, or a popup for `?screen=<name>`
 ├── main-window/  # Top bar, client search, shortcut buttons and page tabs
 ├── pages/        # The three tabs: client/, transaction/, history/
 ├── windows/      # Popup windows, one folder each; registry.ts maps names to screens

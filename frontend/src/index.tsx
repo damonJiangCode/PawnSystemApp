@@ -2,8 +2,8 @@ import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import LoadingScreen from "./components/LoadingScreen";
 
-// The main window loads without a query; each popup window opens with `?window=<name>`.
-const isPopupWindow = new URLSearchParams(window.location.search).has("window");
+// The main window loads without a query; each popup window opens with `?screen=<name>`.
+const isPopupWindow = new URLSearchParams(window.location.search).has("screen");
 
 const Root = isPopupWindow
   ? lazy(() => import("./windows/PopupWindow"))

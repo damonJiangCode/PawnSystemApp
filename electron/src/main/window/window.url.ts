@@ -1,5 +1,5 @@
 type RendererUrlInput = {
-  window?: string;
+  // A `screen` makes the renderer open that popup; without one it is the main window.
   screen?: string;
   params?: Record<string, string | number | boolean | undefined>;
 };
@@ -7,15 +7,10 @@ type RendererUrlInput = {
 const rendererBaseUrl = "http://localhost:5173";
 
 export const buildRendererUrl = ({
-  window,
   screen,
   params = {},
 }: RendererUrlInput = {}) => {
   const searchParams = new URLSearchParams();
-
-  if (window) {
-    searchParams.set("window", window);
-  }
 
   if (screen) {
     searchParams.set("screen", screen);
