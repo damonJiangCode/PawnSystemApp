@@ -4,7 +4,7 @@ import type {
   XmlReportPreviewResult,
   XmlReportSubmissionResult,
 } from "@pawnsystem/shared/payload-contracts/xmlReport.contract.ts";
-import { API_BASE_URL, apiUrl, jsonBody, requestJson } from "./http";
+import { apiUrl, jsonBody, requestJson } from "./http";
 
 // The server talks to LeadsOnline, which can take up to 30 seconds per request
 // (one per ticket when submitting), so these calls wait longer than usual.
@@ -12,34 +12,25 @@ const CONNECTION_TIMEOUT_MS = 70_000;
 const SUBMIT_TIMEOUT_MS = 10 * 60_000;
 
 // The server holds the LeadsOnline login and applies every rule.
-export function checkXmlReportConnectionHttp(baseUrl = API_BASE_URL) {
+function checkXmlReportConnectionHttp() {
   return requestJson<XmlReportConnectionResult>(
-    apiUrl("/xml-reports/connection", baseUrl),
+    apiUrl("/xml-reports/connection"),
     { timeoutMs: CONNECTION_TIMEOUT_MS },
   );
 }
 
-export function loadXmlReportPreviewHttp(
-  input: ReportDateRangeInput,
-  baseUrl = API_BASE_URL,
-) {
-  const url = apiUrl("/xml-reports/preview", baseUrl);
+function loadXmlReportPreviewHttp(input: ReportDateRangeInput) {
+  const url = apiUrl("/xml-reports/preview");
   url.searchParams.set("from_date", input.from_date);
   url.searchParams.set("to_date", input.to_date);
   return requestJson<XmlReportPreviewResult>(url);
 }
 
-export function submitXmlReportHttp(
-  input: ReportDateRangeInput,
-  baseUrl = API_BASE_URL,
-) {
-  return requestJson<XmlReportSubmissionResult>(
-    apiUrl("/xml-reports/submit", baseUrl),
-    {
-      ...jsonBody("POST", input),
-      timeoutMs: SUBMIT_TIMEOUT_MS,
-    },
-  );
+function submitXmlReportHttp(input: ReportDateRangeInput) {
+  return requestJson<XmlReportSubmissionResult>(apiUrl("/xml-reports/submit"), {
+    ...jsonBody("POST", input),
+    timeoutMs: SUBMIT_TIMEOUT_MS,
+  });
 }
 
 export const xmlReportApi = {
