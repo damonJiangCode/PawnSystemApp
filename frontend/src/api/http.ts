@@ -31,14 +31,20 @@ export class ApiError extends Error {
 
 export async function requestJson<T>(
   url: URL,
-  init: RequestInit = {},
+  init: RequestInit & { timeoutMs?: number } = {},
 ): Promise<T> {
+  // Aborts on the caller's signal or after timeoutMs, whichever comes first.
+  const { timeoutMs = 15000, ...rest } = init;
+  const timeout = AbortSignal.timeout(timeoutMs);
+  const signal = init.signal
+    ? AbortSignal.any([init.signal, timeout])
+    : timeout;
+
   let response: Response;
   try {
-    // 15 seconds unless the caller passes its own signal (a longer timeout).
     response = await fetch(url, {
-      ...init,
-      signal: init.signal ?? AbortSignal.timeout(15000),
+      ...rest,
+      signal,
     });
   } catch {
     throw new Error(

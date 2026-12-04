@@ -15,7 +15,7 @@ const SUBMIT_TIMEOUT_MS = 10 * 60_000;
 export function checkXmlReportConnectionHttp(baseUrl = API_BASE_URL) {
   return requestJson<XmlReportConnectionResult>(
     apiUrl("/xml-reports/connection", baseUrl),
-    { signal: AbortSignal.timeout(CONNECTION_TIMEOUT_MS) },
+    { timeoutMs: CONNECTION_TIMEOUT_MS },
   );
 }
 
@@ -37,7 +37,7 @@ export function submitXmlReportHttp(
     apiUrl("/xml-reports/submit", baseUrl),
     {
       ...jsonBody("POST", input),
-      signal: AbortSignal.timeout(SUBMIT_TIMEOUT_MS),
+      timeoutMs: SUBMIT_TIMEOUT_MS,
     },
   );
 }

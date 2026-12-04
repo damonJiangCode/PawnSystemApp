@@ -105,26 +105,31 @@ export async function updateClientHttp(
 export async function searchClientsHttp(
   firstName: string,
   lastName: string,
+  signal?: AbortSignal,
   baseUrl = API_BASE_URL,
 ): Promise<Client[]> {
   const url = apiUrl(`/clients`, baseUrl);
   url.search = new URLSearchParams({ firstName, lastName }).toString();
 
-  return requestClients(url);
+  return requestClients(url, signal);
 }
 
 export async function searchClientsByDobHttp(
   dateOfBirth: string,
+  signal?: AbortSignal,
   baseUrl = API_BASE_URL,
 ): Promise<Client[]> {
   const url = apiUrl(`/clients/by-dob`, baseUrl);
   url.search = new URLSearchParams({ dateOfBirth }).toString();
-  return requestClients(url);
+  return requestClients(url, signal);
 }
 
 // HTTP response handling is shared by both client searches.
-async function requestClients(url: URL): Promise<Client[]> {
-  const clients = await requestJson<Client[]>(url);
+async function requestClients(
+  url: URL,
+  signal?: AbortSignal,
+): Promise<Client[]> {
+  const clients = await requestJson<Client[]>(url, { signal });
   return clients.map(restoreClientDates);
 }
 
@@ -219,17 +224,21 @@ export const clientApi = {
   searchClients: async (
     firstName: string,
     lastName: string,
+    signal?: AbortSignal,
   ): Promise<Client[]> => {
     const normalizedFirstName = normalizeSearchInput(firstName);
     const normalizedLastName = normalizeSearchInput(lastName);
     if (!normalizedFirstName && !normalizedLastName) return [];
-    return searchClientsHttp(normalizedFirstName, normalizedLastName);
+    return searchClientsHttp(normalizedFirstName, normalizedLastName, signal);
   },
 
-  searchClientsByDob: async (dateOfBirth: string): Promise<Client[]> => {
+  searchClientsByDob: async (
+    dateOfBirth: string,
+    signal?: AbortSignal,
+  ): Promise<Client[]> => {
     const normalizedDob = normalizeSearchInput(dateOfBirth);
     if (!normalizedDob) return [];
-    return searchClientsByDobHttp(normalizedDob);
+    return searchClientsByDobHttp(normalizedDob, signal);
   },
 
   createClient: async (input: CreateClientInput): Promise<Client> => {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { Client } from "@pawnsystem/shared/models/client.model";
 import { clientApi } from "../../api/client";
 
@@ -13,7 +13,6 @@ export const useClientSearch = (
   const [error, setError] = useState("");
   const [hasCompletedSearch, setHasCompletedSearch] = useState(false);
   const [completedQueryKey, setCompletedQueryKey] = useState("");
-  const latestRequestIdRef = useRef(0);
 
   useEffect(() => {
     const normalizedFirst = firstName.trim().toLowerCase();
@@ -33,8 +32,7 @@ export const useClientSearch = (
       return;
     }
 
-    const requestId = latestRequestIdRef.current + 1;
-    latestRequestIdRef.current = requestId;
+    const controller = new AbortController();
 
     const run = async () => {
       setResults([]);
@@ -43,24 +41,31 @@ export const useClientSearch = (
       setLoading(true);
       try {
         const data = normalizedDob
-          ? await clientApi.searchClientsByDob(normalizedDob)
-          : await clientApi.searchClients(normalizedFirst, normalizedLast);
-        if (latestRequestIdRef.current !== requestId) return;
+          ? await clientApi.searchClientsByDob(normalizedDob, controller.signal)
+          : await clientApi.searchClients(
+              normalizedFirst,
+              normalizedLast,
+              controller.signal,
+            );
+        if (controller.signal.aborted) return;
         setResults(data);
         setCompletedQueryKey(queryKey);
       } catch (err) {
-        if (latestRequestIdRef.current !== requestId) return;
+        if (controller.signal.aborted) return;
         console.error("Failed to search clients", err);
         setError(
           err instanceof Error ? err.message : "Unable to search clients.",
         );
       } finally {
-        if (latestRequestIdRef.current !== requestId) return;
+        if (controller.signal.aborted) return;
         setLoading(false);
         setHasCompletedSearch(true);
       }
     };
     void run();
+    return () => {
+      controller.abort();
+    };
   }, [firstName, lastName, dateOfBirth, searchRequestKey]);
 
   return { results, loading, error, hasCompletedSearch, completedQueryKey };
