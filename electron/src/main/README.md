@@ -16,4 +16,5 @@ preload/index.cjs → window.handlers.ts → window.manager.ts → window.featur
 ```
 
 `window.manager.ts` keeps one `BrowserWindow` per screen. Reopening a screen focuses its
-existing window, and closing it removes the entry. `window.url.ts` builds renderer URLs.
+existing window, and closing it removes the entry. `window.url.ts` builds renderer URLs: the main
+window has no query, and a popup gets `?screen=<name>` plus its params.

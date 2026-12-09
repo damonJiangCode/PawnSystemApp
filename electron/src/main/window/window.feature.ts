@@ -39,7 +39,6 @@ export const openFeatureWindow = ({
     showMenu: false,
     focusOnShow,
     url: buildRendererUrl({
-      window: "host",
       screen,
       params: {
         title,
