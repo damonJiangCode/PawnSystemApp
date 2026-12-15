@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
-import { test } from "node:test";
+import { test } from "vitest";
 import * as React from "react";
 import ts from "typescript";
 

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { normalizeClientHoldDate } from "./clientHold";
 
 test("hold dates retain their calendar day without timezone conversion", () => {

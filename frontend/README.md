@@ -12,14 +12,17 @@ frontend/src/
 ├── components/   # Small shared UI (DateField, ConfirmDialog, ItemsTable, ...)
 ├── api/          # One file per server module, plus http.ts and window.ts
 ├── lib/          # Pure functions: formatting, dates, form errors, money previews, printing
-└── styles/       # Shared sizes, button styles and colors
+├── styles/       # Shared sizes, button styles and colors
+└── test/         # Test helpers, such as mockFetch
 ```
 
 ## Rules
 
 - A page or window keeps its own hooks, tables, handlers and helpers in its folder. A dialog used
   by one window stays with it; shared dialogs go in `dialogs/`.
-- Tests sit next to the file: `<name>.test.ts`.
+- Tests sit next to the file: `<name>.test.ts`. They run on Vitest (`vite.config.ts`, `test`
+  section), which restores mocks after each test. API tests fake the server with `mockFetch` from
+  `test/mockFetch.ts`.
 - Folders kebab-case, components `PascalCase.tsx`, hooks `useX.ts`, others `camelCase.ts`. No
   dotted names, at most three folder levels.
 - Screens call the API object for a server module, such as `clientApi` from `api/client.ts`.
@@ -62,7 +65,8 @@ From the repository root. `npm run dev` starts the whole app.
 ```bash
 npm run dev -w frontend
 npm run typecheck -w frontend
-npm test -w frontend
+npm test -w frontend             # run all tests once (also used by CI)
+npm run test:watch -w frontend   # rerun affected tests on every save
 npm run build -w frontend
 ```
 

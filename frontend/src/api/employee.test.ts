@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
+import { mockFetch } from "../test/mockFetch";
 import * as http from "./employee";
 
 const base = "http://store-server:3000/";
@@ -26,9 +27,9 @@ const saved = {
 };
 const { manager_password: _manager, ...savedFields } = saved;
 
-test("search sends only non-empty trimmed filters and converts timestamps", async (t) => {
+test("search sends only non-empty trimmed filters and converts timestamps", async () => {
   const urls: URL[] = [];
-  t.mock.method(globalThis, "fetch", async (url: URL) => {
+  mockFetch(async (url: URL) => {
     urls.push(url);
     return Response.json([savedFields]);
   });
@@ -45,8 +46,8 @@ test("search sends only non-empty trimmed filters and converts timestamps", asyn
   assert.equal(employee.updated_at?.toISOString(), saved.updated_at);
 });
 
-test("create POSTs editable fields and the PIN, never server-owned fields", async (t) => {
-  t.mock.method(globalThis, "fetch", async (url: URL, init: RequestInit) => {
+test("create POSTs editable fields and the PIN, never server-owned fields", async () => {
+  mockFetch(async (url: URL, init: RequestInit) => {
     assert.equal(url.pathname, "/employees");
     assert.equal(init.method, "POST");
     assert.deepEqual(JSON.parse(init.body as string), {
@@ -67,9 +68,9 @@ test("create POSTs editable fields and the PIN, never server-owned fields", asyn
   assert.equal(employee.employee_number, 5);
 });
 
-test("update PUTs to the employee and omits a blank password", async (t) => {
+test("update PUTs to the employee and omits a blank password", async () => {
   const bodies: unknown[] = [];
-  t.mock.method(globalThis, "fetch", async (url: URL, init: RequestInit) => {
+  mockFetch(async (url: URL, init: RequestInit) => {
     assert.equal(url.pathname, "/employees/5");
     assert.equal(init.method, "PUT");
     bodies.push(JSON.parse(init.body as string));
@@ -81,8 +82,8 @@ test("update PUTs to the employee and omits a blank password", async (t) => {
   assert.deepEqual(bodies[1], { ...details, password: "77" });
 });
 
-test("save errors keep the server field for the form", async (t) => {
-  t.mock.method(globalThis, "fetch", async () =>
+test("save errors keep the server field for the form", async () => {
+  mockFetch(async () =>
     Response.json(
       {
         field: "manager_password",
@@ -97,8 +98,8 @@ test("save errors keep the server field for the form", async (t) => {
   );
 });
 
-test("the API object serves employee over HTTP", async (t) => {
-  t.mock.method(globalThis, "fetch", async (url: URL) => {
+test("the API object serves employee over HTTP", async () => {
+  mockFetch(async (url: URL) => {
     assert.equal(url.pathname, "/employees");
     return Response.json([]);
   });

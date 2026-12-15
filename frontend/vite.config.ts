@@ -1,6 +1,6 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { defineConfig } from "vite";
+import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 
 const frontendRoot = path.dirname(fileURLToPath(import.meta.url));
@@ -23,5 +23,11 @@ export default defineConfig({
   // Default outDir: frontend/dist, owned by this package.
   build: {
     emptyOutDir: true,
+  },
+  // Vitest: test files run in Node; component tests will switch to jsdom
+  test: {
+    restoreMocks: true,
+    include: ["src/**/*.test.{ts,tsx,js}"],
+    environment: "node",
   },
 });

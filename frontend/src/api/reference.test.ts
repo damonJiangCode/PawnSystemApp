@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
+import { mockFetch } from "../test/mockFetch";
 import {
   addColorHttp,
   loadAllColorsHttp,
@@ -14,8 +15,8 @@ import { clientApi } from "./client";
 const baseUrl = "http://store-server:3000/";
 
 for (const kind of ["hair", "eye"] as const) {
-  test(`${kind} reference HTTP loads full state and preserves the appAPI return shapes`, async (t) => {
-    t.mock.method(globalThis, "fetch", async (url: URL, init: RequestInit) => {
+  test(`${kind} reference HTTP loads full state and preserves the appAPI return shapes`, async () => {
+    mockFetch(async (url: URL, init: RequestInit) => {
       assert.equal(url.origin, "http://store-server:3000");
       if (url.pathname.endsWith("/all"))
         return Response.json([{ color: "BLUE", is_active: false }]);
@@ -53,8 +54,8 @@ for (const kind of ["hair", "eye"] as const) {
   });
 }
 
-test("color HTTP errors preserve the backend message for existing reference dialogs", async (t) => {
-  t.mock.method(globalThis, "fetch", async () =>
+test("color HTTP errors preserve the backend message for existing reference dialogs", async () => {
+  mockFetch(async () =>
     Response.json(
       { message: "That hair color already exists." },
       { status: 409 },
@@ -66,9 +67,9 @@ test("color HTTP errors preserve the backend message for existing reference dial
   );
 });
 
-test("reference HTTP preserves the city response and uses the configured base URL", async (t) => {
+test("reference HTTP preserves the city response and uses the configured base URL", async () => {
   const data = { provinces: ["SK"], citiesByProvince: { SK: ["Saskatoon"] } };
-  t.mock.method(globalThis, "fetch", async (url: URL, init: RequestInit) => {
+  mockFetch(async (url: URL, init: RequestInit) => {
     assert.equal(url.toString(), "http://store-server:3000/reference/cities");
     assert.equal(init.method, undefined); // fetch defaults to GET.
     assert.equal(init.body, undefined);
@@ -83,8 +84,8 @@ const listLoaders = {
   "colors/eye": () => loadColorsHttp("eye"),
 };
 for (const [resource, load] of Object.entries(listLoaders)) {
-  test(`reference HTTP loads ${resource} as strings`, async (t) => {
-    t.mock.method(globalThis, "fetch", async (url: URL) => {
+  test(`reference HTTP loads ${resource} as strings`, async () => {
+    mockFetch(async (url: URL) => {
       assert.equal(url.pathname, `/reference/${resource}`);
       return Response.json(["TEST"]);
     });
@@ -92,16 +93,16 @@ for (const [resource, load] of Object.entries(listLoaders)) {
   });
 }
 
-test("reference HTTP surfaces server failures so the dropdown can show an error", async (t) => {
-  t.mock.method(globalThis, "fetch", async () =>
+test("reference HTTP surfaces server failures so the dropdown can show an error", async () => {
+  mockFetch(async () =>
     Response.json({ message: "Internal server error" }, { status: 500 }),
   );
   await assert.rejects(() => loadIdTypesHttp(), /Internal server error/);
 });
 
-test("the API object serves client and reference over HTTP", async (t) => {
+test("the API object serves client and reference over HTTP", async () => {
   const paths: string[] = [];
-  t.mock.method(globalThis, "fetch", async (url: URL) => {
+  mockFetch(async (url: URL) => {
     assert.equal(url.origin, "http://localhost:3000");
     paths.push(url.pathname);
     return Response.json([]);
@@ -114,9 +115,9 @@ test("the API object serves client and reference over HTTP", async (t) => {
 // ID types
 const item = { type: "Driver's License", is_active: true };
 
-test("ID type HTTP uses JSON POST/PATCH and returns records with the original label", async (t) => {
+test("ID type HTTP uses JSON POST/PATCH and returns records with the original label", async () => {
   const paths: string[] = [];
-  t.mock.method(globalThis, "fetch", async (url: URL, init: RequestInit) => {
+  mockFetch(async (url: URL, init: RequestInit) => {
     assert.equal(url.origin, "http://store-server:3000");
     paths.push(url.pathname);
     if (!init.method) return Response.json([item]);
@@ -154,24 +155,24 @@ test("ID type HTTP uses JSON POST/PATCH and returns records with the original la
   ]);
 });
 
-test("ID type HTTP forwards server validation/conflict errors and connection failures", async (t) => {
-  const fetch = t.mock.method(globalThis, "fetch", async () =>
+test("ID type HTTP forwards server validation/conflict errors and connection failures", async () => {
+  const fetch = mockFetch(async () =>
     Response.json({ message: ["type must be a string"] }, { status: 400 }),
   );
   await assert.rejects(http.addIdTypeHttp(""), /type must be a string/);
-  fetch.mock.mockImplementation(async () =>
+  fetch.mockImplementation(async () =>
     Response.json({ message: "That ID type already exists." }, { status: 409 }),
   );
   await assert.rejects(http.addIdTypeHttp(item.type), /already exists/);
-  fetch.mock.mockImplementation(async () => {
+  fetch.mockImplementation(async () => {
     throw new Error("Network");
   });
   await assert.rejects(http.loadAllIdTypesHttp(), /Unable to reach the server/);
 });
 
-test("the API object binds all ID type writes/reads to HTTP", async (t) => {
+test("the API object binds all ID type writes/reads to HTTP", async () => {
   const calls: string[] = [];
-  t.mock.method(globalThis, "fetch", async (url: URL, init: RequestInit) => {
+  mockFetch(async (url: URL, init: RequestInit) => {
     assert.equal(url.origin, "http://localhost:3000");
     calls.push(`${init.method ?? "GET"} ${url.pathname}`);
     if (!init.method)
@@ -206,9 +207,9 @@ test("the API object binds all ID type writes/reads to HTTP", async (t) => {
 // Locations
 const location = { location: "AB12", description: "Shelf A", is_active: true };
 
-test("location HTTP preserves active-code and complete-reference response shapes", async (t) => {
+test("location HTTP preserves active-code and complete-reference response shapes", async () => {
   const paths: string[] = [];
-  t.mock.method(globalThis, "fetch", async (url: URL) => {
+  mockFetch(async (url: URL) => {
     assert.equal(url.origin, "http://store-server:3000");
     paths.push(url.pathname);
     return Response.json(url.pathname.endsWith("/all") ? [location] : ["AB12"]);
@@ -218,8 +219,8 @@ test("location HTTP preserves active-code and complete-reference response shapes
   assert.deepEqual(paths, ["/reference/locations", "/reference/locations/all"]);
 });
 
-test("location mutations send only editable JSON fields using POST and PATCH", async (t) => {
-  t.mock.method(globalThis, "fetch", async (url: URL, init: RequestInit) => {
+test("location mutations send only editable JSON fields using POST and PATCH", async () => {
+  mockFetch(async (url: URL, init: RequestInit) => {
     assert.equal(url.origin, "http://store-server:3000");
     assert.equal(
       (init.headers as Record<string, string>)["Content-Type"],
@@ -257,8 +258,8 @@ test("location mutations send only editable JSON fields using POST and PATCH", a
   );
 });
 
-test("location HTTP surfaces server validation/state errors and connection failures", async (t) => {
-  const fetch = t.mock.method(globalThis, "fetch", async () =>
+test("location HTTP surfaces server validation/state errors and connection failures", async () => {
+  const fetch = mockFetch(async () =>
     Response.json(
       { message: ["Invalid location", "Invalid description"] },
       { status: 400 },
@@ -268,7 +269,7 @@ test("location HTTP surfaces server validation/state errors and connection failu
     http.addLocationHttp(location),
     /Invalid location; Invalid description/,
   );
-  fetch.mock.mockImplementation(async () =>
+  fetch.mockImplementation(async () =>
     Response.json(
       { message: "That location is already inactive." },
       { status: 409 },
@@ -278,15 +279,15 @@ test("location HTTP surfaces server validation/state errors and connection failu
     http.setLocationActiveHttp("AB12", false),
     /already inactive/,
   );
-  fetch.mock.mockImplementation(async () => {
+  fetch.mockImplementation(async () => {
     throw new Error("Network unavailable");
   });
   await assert.rejects(http.loadLocationsHttp(), /Unable to reach the server/);
 });
 
-test("the API object routes all five location methods through HTTP", async (t) => {
+test("the API object routes all five location methods through HTTP", async () => {
   const calls: string[] = [];
-  t.mock.method(globalThis, "fetch", async (url: URL, init: RequestInit) => {
+  mockFetch(async (url: URL, init: RequestInit) => {
     assert.equal(url.origin, "http://localhost:3000");
     calls.push(`${init.method ?? "GET"} ${url.pathname}`);
     if (url.pathname.endsWith("/all")) return Response.json([location]);
@@ -320,8 +321,8 @@ test("the API object routes all five location methods through HTTP", async (t) =
 // Holidays
 const holiday = { holiday_date: "2026-12-25", name: "Christmas" };
 
-test("holiday HTTP lists date strings without timezone conversion", async (t) => {
-  t.mock.method(globalThis, "fetch", async (url: URL) => {
+test("holiday HTTP lists date strings without timezone conversion", async () => {
+  mockFetch(async (url: URL) => {
     assert.equal(url.href, "http://store-server:3000/reference/holidays");
     return Response.json([holiday]);
   });
@@ -330,8 +331,8 @@ test("holiday HTTP lists date strings without timezone conversion", async (t) =>
   assert.equal(typeof result[0].holiday_date, "string");
 });
 
-test("holiday HTTP sends POST details and DELETE path with no delete body", async (t) => {
-  t.mock.method(globalThis, "fetch", async (url: URL, init: RequestInit) => {
+test("holiday HTTP sends POST details and DELETE path with no delete body", async () => {
+  mockFetch(async (url: URL, init: RequestInit) => {
     assert.equal(url.origin, "http://store-server:3000");
     if (init.method === "POST") {
       assert.equal(url.pathname, "/reference/holidays");
@@ -354,8 +355,8 @@ test("holiday HTTP sends POST details and DELETE path with no delete body", asyn
   );
 });
 
-test("holiday HTTP safely encodes a supplied path segment", async (t) => {
-  t.mock.method(globalThis, "fetch", async (url: URL) => {
+test("holiday HTTP safely encodes a supplied path segment", async () => {
+  mockFetch(async (url: URL) => {
     assert.equal(url.pathname, "/reference/holidays/not%2Fa%3Fdate%23");
     assert.equal(url.search, "");
     assert.equal(url.hash, "");
@@ -367,8 +368,8 @@ test("holiday HTTP safely encodes a supplied path segment", async (t) => {
   );
 });
 
-test("holiday HTTP preserves validation, duplicate, missing-date and network errors", async (t) => {
-  const fetch = t.mock.method(globalThis, "fetch", async () =>
+test("holiday HTTP preserves validation, duplicate, missing-date and network errors", async () => {
+  const fetch = mockFetch(async () =>
     Response.json(
       { message: ["Invalid date", "Name is required"] },
       { status: 400 },
@@ -378,14 +379,14 @@ test("holiday HTTP preserves validation, duplicate, missing-date and network err
     http.addHolidayDateHttp(holiday),
     /Invalid date; Name is required/,
   );
-  fetch.mock.mockImplementation(async () =>
+  fetch.mockImplementation(async () =>
     Response.json(
       { message: "That holiday date has already been added." },
       { status: 409 },
     ),
   );
   await assert.rejects(http.addHolidayDateHttp(holiday), /already been added/);
-  fetch.mock.mockImplementation(async () =>
+  fetch.mockImplementation(async () =>
     Response.json(
       { message: "That holiday date was not found." },
       { status: 404 },
@@ -395,7 +396,7 @@ test("holiday HTTP preserves validation, duplicate, missing-date and network err
     http.deleteHolidayDateHttp(holiday.holiday_date),
     /not found/,
   );
-  fetch.mock.mockImplementation(async () => {
+  fetch.mockImplementation(async () => {
     throw new Error("Network unavailable");
   });
   await assert.rejects(
@@ -404,9 +405,9 @@ test("holiday HTTP preserves validation, duplicate, missing-date and network err
   );
 });
 
-test("the API object routes all existing holiday methods through HTTP", async (t) => {
+test("the API object routes all existing holiday methods through HTTP", async () => {
   const calls: string[] = [];
-  t.mock.method(globalThis, "fetch", async (url: URL, init: RequestInit) => {
+  mockFetch(async (url: URL, init: RequestInit) => {
     assert.equal(url.origin, "http://localhost:3000");
     calls.push(`${init.method ?? "GET"} ${url.pathname}`);
     return Response.json(!init.method ? [holiday] : holiday);
@@ -434,38 +435,32 @@ const categories = [
   },
 ];
 
-test("item categories load from the reference route", async (t) => {
+test("item categories load from the reference route", async () => {
   const calls: string[] = [];
-  t.mock.method(
-    globalThis,
-    "fetch",
-    async (url: URL, init: RequestInit = {}) => {
-      calls.push(url.pathname);
-      assert.equal(url.origin, "http://localhost:3000");
-      assert.equal(init.method ?? "GET", "GET");
-      return Response.json(categories);
-    },
-  );
+  mockFetch(async (url: URL, init: RequestInit) => {
+    calls.push(url.pathname);
+    assert.equal(url.origin, "http://localhost:3000");
+    assert.equal(init.method ?? "GET", "GET");
+    return Response.json(categories);
+  });
   assert.deepEqual(await http.loadItemCategoriesHttp(), categories);
   assert.deepEqual(calls, ["/reference/item-categories"]);
 });
 
-test("item categories return empty lists and propagate HTTP and connection failures", async (t) => {
-  const fetch = t.mock.method(globalThis, "fetch", async () =>
-    Response.json([]),
-  );
+test("item categories return empty lists and propagate HTTP and connection failures", async () => {
+  const fetch = mockFetch(async () => Response.json([]));
   assert.deepEqual(await http.loadItemCategoriesHttp(), []);
-  fetch.mock.mockImplementation(async () =>
+  fetch.mockImplementation(async () =>
     Response.json({ message: "Internal server error" }, { status: 500 }),
   );
   await assert.rejects(http.loadItemCategoriesHttp(), /Internal server error/);
-  fetch.mock.mockImplementation(async () => {
+  fetch.mockImplementation(async () => {
     throw new TypeError("fetch failed");
   });
   await assert.rejects(http.loadItemCategoriesHttp());
 });
 
-test("item category management uses the reference routes, methods and bodies", async (t) => {
+test("item category management uses the reference routes, methods and bodies", async () => {
   const calls: { path: string; method: string; body: unknown }[] = [];
   const category = { category_id: 1, category_name: "Tools", is_active: true };
   const subcategory = {
@@ -474,27 +469,23 @@ test("item category management uses the reference routes, methods and bodies", a
     subcategory_name: "Drills",
     is_active: true,
   };
-  t.mock.method(
-    globalThis,
-    "fetch",
-    async (url: URL, init: RequestInit = {}) => {
-      const method = init.method ?? "GET";
-      calls.push({
-        path: url.pathname,
-        method,
-        body: init.body ? JSON.parse(String(init.body)) : undefined,
-      });
-      if (method === "GET")
-        return Response.json([{ ...category, subcategories: [subcategory] }]);
-      if (method === "POST")
-        return Response.json(
-          url.pathname.includes("subcategories") ? subcategory : category,
-        );
+  mockFetch(async (url: URL, init: RequestInit = {}) => {
+    const method = init.method ?? "GET";
+    calls.push({
+      path: url.pathname,
+      method,
+      body: init.body ? JSON.parse(String(init.body)) : undefined,
+    });
+    if (method === "GET")
+      return Response.json([{ ...category, subcategories: [subcategory] }]);
+    if (method === "POST")
       return Response.json(
         url.pathname.includes("subcategories") ? subcategory : category,
       );
-    },
-  );
+    return Response.json(
+      url.pathname.includes("subcategories") ? subcategory : category,
+    );
+  });
   assert.deepEqual(await http.loadAllItemCategoriesHttp(), [
     { ...category, subcategories: [subcategory] },
   ]);
@@ -534,8 +525,8 @@ test("item category management uses the reference routes, methods and bodies", a
   ]);
 });
 
-test("item category management surfaces server conflict messages", async (t) => {
-  t.mock.method(globalThis, "fetch", async () =>
+test("item category management surfaces server conflict messages", async () => {
+  mockFetch(async () =>
     Response.json(
       { message: "That subcategory already exists in this category." },
       { status: 409 },

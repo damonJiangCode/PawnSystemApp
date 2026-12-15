@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import type { Item } from "@pawnsystem/shared/models/item.model.ts";
 import { getItemStatusRowClass, isItemAddable, mergeItems } from "./helpers";
 

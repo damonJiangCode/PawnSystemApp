@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
+import { mockFetch } from "../test/mockFetch";
 import * as http from "./item";
 
 const base = "http://store-server:3000/";
@@ -20,8 +21,8 @@ const itemJson = {
   image_url: "/items/40/image?v=abc12345",
 };
 
-test("loads a ticket's items from the ticket sub-resource", async (t) => {
-  t.mock.method(globalThis, "fetch", async (url: URL) => {
+test("loads a ticket's items from the ticket sub-resource", async () => {
+  mockFetch(async (url: URL) => {
     assert.equal(url.origin, "http://store-server:3000");
     assert.equal(url.pathname, "/tickets/10/items");
     return Response.json([itemJson]);
@@ -29,8 +30,8 @@ test("loads a ticket's items from the ticket sub-resource", async (t) => {
   assert.deepEqual(await http.loadItemsByTicketHttp(10, base), [itemJson]);
 });
 
-test("searches with only the filled-in filters and returns the truncated flag", async (t) => {
-  t.mock.method(globalThis, "fetch", async (url: URL) => {
+test("searches with only the filled-in filters and returns the truncated flag", async () => {
+  mockFetch(async (url: URL) => {
     assert.equal(url.pathname, "/items/search");
     assert.equal(
       url.search,
@@ -54,8 +55,8 @@ test("searches with only the filled-in filters and returns the truncated flag", 
   );
 });
 
-test("search shows the server's validation message", async (t) => {
-  t.mock.method(globalThis, "fetch", async () =>
+test("search shows the server's validation message", async () => {
+  mockFetch(async () =>
     Response.json(
       { field: "item_number", message: "Enter a valid item number." },
       { status: 400 },
@@ -67,8 +68,8 @@ test("search shows the server's validation message", async (t) => {
   );
 });
 
-test("creates an item on its ticket with the photo in the body", async (t) => {
-  t.mock.method(globalThis, "fetch", async (url: URL, init: RequestInit) => {
+test("creates an item on its ticket with the photo in the body", async () => {
+  mockFetch(async (url: URL, init: RequestInit) => {
     assert.equal(url.pathname, "/tickets/10/items");
     assert.equal(init.method, "POST");
     assert.deepEqual(JSON.parse(String(init.body)), {
@@ -100,8 +101,8 @@ test("creates an item on its ticket with the photo in the body", async (t) => {
   assert.deepEqual(created, itemJson);
 });
 
-test("updates an item through its ticket; without a photo none is sent", async (t) => {
-  t.mock.method(globalThis, "fetch", async (url: URL, init: RequestInit) => {
+test("updates an item through its ticket; without a photo none is sent", async () => {
+  mockFetch(async (url: URL, init: RequestInit) => {
     assert.equal(url.pathname, "/tickets/10/items/40");
     assert.equal(init.method, "PATCH");
     assert.deepEqual(JSON.parse(String(init.body)), {
@@ -133,8 +134,8 @@ test("updates an item through its ticket; without a photo none is sent", async (
   assert.deepEqual(updated, itemJson);
 });
 
-test("deletes an item from its ticket and accepts the empty 204", async (t) => {
-  t.mock.method(globalThis, "fetch", async (url: URL, init: RequestInit) => {
+test("deletes an item from its ticket and accepts the empty 204", async () => {
+  mockFetch(async (url: URL, init: RequestInit) => {
     assert.equal(url.pathname, "/tickets/10/items/40");
     assert.equal(init.method, "DELETE");
     return new Response(null, { status: 204 });
@@ -142,16 +143,16 @@ test("deletes an item from its ticket and accepts the empty 204", async (t) => {
   assert.equal(await http.deleteItemHttp(10, 40, base), undefined);
 });
 
-test("delete shows the server's conflict message", async (t) => {
+test("delete shows the server's conflict message", async () => {
   const message = "Items can only be changed on pawned or sold tickets.";
-  t.mock.method(globalThis, "fetch", async () =>
+  mockFetch(async () =>
     Response.json({ field: "ticket_number", message }, { status: 409 }),
   );
   await assert.rejects(http.deleteItemHttp(10, 40, base), { message });
 });
 
-test("links items to a ticket and returns them", async (t) => {
-  t.mock.method(globalThis, "fetch", async (url: URL, init: RequestInit) => {
+test("links items to a ticket and returns them", async () => {
+  mockFetch(async (url: URL, init: RequestInit) => {
     assert.equal(url.pathname, "/tickets/10/items/link");
     assert.equal(init.method, "POST");
     assert.deepEqual(JSON.parse(String(init.body)), {
@@ -164,9 +165,9 @@ test("links items to a ticket and returns them", async (t) => {
   ]);
 });
 
-test("link shows which item is active on another ticket", async (t) => {
+test("link shows which item is active on another ticket", async () => {
   const message = "Item #41 is already active on ticket #7.";
-  t.mock.method(globalThis, "fetch", async () =>
+  mockFetch(async () =>
     Response.json({ field: "item_numbers", message }, { status: 409 }),
   );
   await assert.rejects(http.linkItemsToTicketHttp(10, [41], base), {
@@ -174,8 +175,8 @@ test("link shows which item is active on another ticket", async (t) => {
   });
 });
 
-test("the API object serves the whole item domain over HTTP", async (t) => {
-  t.mock.method(globalThis, "fetch", async () => Response.json([]));
+test("the API object serves the whole item domain over HTTP", async () => {
+  mockFetch(async () => Response.json([]));
   assert.deepEqual(await http.itemApi.loadItems(10), []);
   assert.deepEqual(await http.itemApi.linkItemsToTicket(10, [40]), []);
 });

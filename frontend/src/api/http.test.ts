@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
+import { mockFetch } from "../test/mockFetch";
 import { ApiError, getImageSrc, requestJson } from "./http";
 
 test("getImageSrc adds the server address and keeps the photo version", () => {
@@ -15,8 +16,8 @@ test("getImageSrc returns null when there is no photo", () => {
   assert.equal(getImageSrc(""), null);
 });
 
-test("an error status throws an ApiError with the server's message, status and field", async (t) => {
-  t.mock.method(globalThis, "fetch", async () =>
+test("an error status throws an ApiError with the server's message, status and field", async () => {
+  mockFetch(async () =>
     Response.json(
       { field: "employee_password", message: ["PIN is wrong", "Try again"] },
       { status: 400 },
@@ -29,8 +30,8 @@ test("an error status throws an ApiError with the server's message, status and f
   assert.equal(error.field, "employee_password");
 });
 
-test("an unreachable server throws a plain Error, not an ApiError", async (t) => {
-  t.mock.method(globalThis, "fetch", async () => {
+test("an unreachable server throws a plain Error, not an ApiError", async () => {
+  mockFetch(async () => {
     throw new TypeError("fetch failed");
   });
   const error = await requestJson(new URL("http://test/x")).catch((e) => e);

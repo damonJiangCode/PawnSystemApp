@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
+import { mockFetch } from "../test/mockFetch";
 import * as http from "./report";
 
 const base = "http://store-server:3000/";
 const range = { from_date: "2026-11-01", to_date: "2026-11-02" };
 
-test("loads the daily report with the date range as query parameters", async (t) => {
+test("loads the daily report with the date range as query parameters", async () => {
   const body = {
     ...range,
     tickets: [],
@@ -14,7 +15,7 @@ test("loads the daily report with the date range as query parameters", async (t)
     total_items: 0,
     total_amount: 0,
   };
-  t.mock.method(globalThis, "fetch", async (url: URL) => {
+  mockFetch(async (url: URL) => {
     assert.equal(url.origin, "http://store-server:3000");
     assert.equal(url.pathname, "/reports/daily");
     assert.equal(url.search, "?from_date=2026-11-01&to_date=2026-11-02");
@@ -23,8 +24,8 @@ test("loads the daily report with the date range as query parameters", async (t)
   assert.deepEqual(await http.loadDailyReportHttp(range, base), body);
 });
 
-test("restores buyback pickup times as Dates", async (t) => {
-  t.mock.method(globalThis, "fetch", async (url: URL) => {
+test("restores buyback pickup times as Dates", async () => {
+  mockFetch(async (url: URL) => {
     assert.equal(url.pathname, "/reports/buyback");
     return Response.json({
       ...range,
@@ -48,8 +49,8 @@ test("restores buyback pickup times as Dates", async (t) => {
   assert.equal(report.total_buyback_price, 130.1);
 });
 
-test("restores interest payment times and keeps the records start date", async (t) => {
-  t.mock.method(globalThis, "fetch", async (url: URL) => {
+test("restores interest payment times and keeps the records start date", async () => {
+  mockFetch(async (url: URL) => {
     assert.equal(url.pathname, "/reports/interest");
     return Response.json({
       ...range,
@@ -76,8 +77,8 @@ test("restores interest payment times and keeps the records start date", async (
   );
 });
 
-test("sends overdue locations as typed and surfaces the server's field error", async (t) => {
-  t.mock.method(globalThis, "fetch", async (url: URL) => {
+test("sends overdue locations as typed and surfaces the server's field error", async () => {
+  mockFetch(async (url: URL) => {
     assert.equal(url.pathname, "/reports/overdue");
     assert.equal(
       url.search,
@@ -108,8 +109,8 @@ test("sends overdue locations as typed and surfaces the server's field error", a
   );
 });
 
-test("the API object serves the report domain over HTTP", async (t) => {
-  t.mock.method(globalThis, "fetch", async (url: URL) => {
+test("the API object serves the report domain over HTTP", async () => {
+  mockFetch(async (url: URL) => {
     assert.equal(url.pathname, "/reports/overdue");
     return Response.json({ tickets: [] });
   });

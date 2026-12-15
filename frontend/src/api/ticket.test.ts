@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import * as http from "./ticket";
+import { mockFetch } from "../test/mockFetch";
 
 const base = "http://store-server:3000/";
 const ticketJson = {
@@ -36,8 +37,8 @@ const clientJson = {
   identifications: [],
 };
 
-test("lists a client's tickets with dates restored and the server's pickup hold", async (t) => {
-  t.mock.method(globalThis, "fetch", async (url: URL) => {
+test("lists a client's tickets with dates restored and the server's pickup hold", async () => {
+  mockFetch(async (url: URL) => {
     assert.equal(url.origin, "http://store-server:3000");
     assert.equal(url.pathname, "/tickets");
     assert.equal(url.search, "?client_number=7");
@@ -53,8 +54,8 @@ test("lists a client's tickets with dates restored and the server's pickup hold"
   assert.equal(ticket.pickup_allowed, false);
 });
 
-test("searches by number and returns the ticket with its client", async (t) => {
-  t.mock.method(globalThis, "fetch", async (url: URL) => {
+test("searches by number and returns the ticket with its client", async () => {
+  mockFetch(async (url: URL) => {
     assert.equal(url.pathname, "/tickets/123");
     return Response.json({ ticket: ticketJson, client: clientJson });
   });
@@ -63,9 +64,9 @@ test("searches by number and returns the ticket with its client", async (t) => {
   assert.equal(result?.client.date_of_birth, "1990-01-02");
 });
 
-test("a missing ticket is null, other failures still throw", async (t) => {
+test("a missing ticket is null, other failures still throw", async () => {
   let status = 404;
-  t.mock.method(globalThis, "fetch", async () =>
+  mockFetch(async () =>
     Response.json(
       { field: "ticket_number", message: "No ticket was found." },
       { status },
@@ -79,8 +80,8 @@ test("a missing ticket is null, other failures still throw", async (t) => {
   });
 });
 
-test("the API object serves every ticket method over HTTP", async (t) => {
-  t.mock.method(globalThis, "fetch", async (url: URL) => {
+test("the API object serves every ticket method over HTTP", async () => {
+  mockFetch(async (url: URL) => {
     assert.equal(url.pathname, "/tickets");
     return Response.json([]);
   });
@@ -96,9 +97,9 @@ const pawnInput = {
   employee_password: "1234",
 };
 
-test("pawn and sell POST only the accepted fields and return the ticket", async (t) => {
+test("pawn and sell POST only the accepted fields and return the ticket", async () => {
   const bodies: Record<string, unknown> = {};
-  t.mock.method(globalThis, "fetch", async (url: URL, init: RequestInit) => {
+  mockFetch(async (url: URL, init: RequestInit) => {
     assert.equal(init.method, "POST");
     bodies[url.pathname] = JSON.parse(init.body as string);
     return Response.json(ticketJson, { status: 201 });
@@ -114,8 +115,8 @@ test("pawn and sell POST only the accepted fields and return the ticket", async 
   assert.deepEqual(bodies["/tickets/sell"], sellInput);
 });
 
-test("pawn errors keep the server field and status for the dialog", async (t) => {
-  t.mock.method(globalThis, "fetch", async () =>
+test("pawn errors keep the server field and status for the dialog", async () => {
+  mockFetch(async () =>
     Response.json(
       { field: "location", message: "Select a valid location from the list." },
       { status: 400 },
@@ -128,9 +129,9 @@ test("pawn errors keep the server field and status for the dialog", async (t) =>
   });
 });
 
-test("each ticket action calls its route with only the accepted body", async (t) => {
+test("each ticket action calls its route with only the accepted body", async () => {
   const calls: string[] = [];
-  t.mock.method(globalThis, "fetch", async (url: URL, init: RequestInit) => {
+  mockFetch(async (url: URL, init: RequestInit) => {
     calls.push(
       `${init.method ?? "GET"} ${url.pathname} ${init.body ?? ""}`.trim(),
     );
@@ -184,11 +185,9 @@ test("each ticket action calls its route with only the accepted body", async (t)
   ]);
 });
 
-test("a missing transfer ticket is null; a conflict keeps its status", async (t) => {
+test("a missing transfer ticket is null; a conflict keeps its status", async () => {
   let status = 404;
-  t.mock.method(globalThis, "fetch", async () =>
-    Response.json({ message: "No ticket" }, { status }),
-  );
+  mockFetch(async () => Response.json({ message: "No ticket" }, { status }));
   assert.equal(await http.loadTransferTicketPreviewHttp(5, base), null);
   status = 409;
   await assert.rejects(http.loadTransferTicketPreviewHttp(5, base), {

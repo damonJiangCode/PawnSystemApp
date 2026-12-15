@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
+import { mockFetch } from "../test/mockFetch";
 import {
   searchClientsHttp,
   searchClientsByDobHttp,
@@ -8,8 +9,8 @@ import {
 } from "./client";
 import defaultClient from "../lib/defaultClient";
 
-test("activation PATCH sends the boolean and employee password without overwriting notes", async (t) => {
-  t.mock.method(globalThis, "fetch", async (url: URL, init: RequestInit) => {
+test("activation PATCH sends the boolean and employee password without overwriting notes", async () => {
+  mockFetch(async (url: URL, init: RequestInit) => {
     assert.equal(url.pathname, "/clients/42");
     assert.equal(init.method, "PATCH");
     assert.deepEqual(JSON.parse(init.body as string), {
@@ -31,9 +32,9 @@ test("activation PATCH sends the boolean and employee password without overwriti
   assert.equal(client.is_active, false);
 });
 
-test("hold PATCH sends only date and attribution; clear preserves explicit null", async (t) => {
+test("hold PATCH sends only date and attribution; clear preserves explicit null", async () => {
   const bodies: unknown[] = [];
-  t.mock.method(globalThis, "fetch", async (url: URL, init: RequestInit) => {
+  mockFetch(async (url: URL, init: RequestInit) => {
     assert.equal(url.pathname, "/clients/42");
     assert.equal(init.method, "PATCH");
     bodies.push(JSON.parse(init.body as string));
@@ -54,8 +55,8 @@ test("hold PATCH sends only date and attribution; clear preserves explicit null"
   ]);
 });
 
-test("HTTP search encodes names and restores client and ID dates", async (t) => {
-  t.mock.method(globalThis, "fetch", async (input: URL) => {
+test("HTTP search encodes names and restores client and ID dates", async () => {
+  mockFetch(async (input: URL) => {
     assert.equal(input.pathname, "/clients");
     assert.equal(input.searchParams.get("firstName"), "Da &");
     assert.equal(input.searchParams.get("lastName"), "Wa");
@@ -83,20 +84,20 @@ test("HTTP search encodes names and restores client and ID dates", async (t) => 
   assert.equal(client.image_updated_at, null);
 });
 
-test("HTTP search returns no matches without inventing data", async (t) => {
-  t.mock.method(globalThis, "fetch", async () => Response.json([]));
+test("HTTP search returns no matches without inventing data", async () => {
+  mockFetch(async () => Response.json([]));
   assert.deepEqual(await searchClientsHttp("Nobody", ""), []);
 });
 
-test("HTTP search surfaces DTO errors", async (t) => {
-  t.mock.method(globalThis, "fetch", async () =>
+test("HTTP search surfaces DTO errors", async () => {
+  mockFetch(async () =>
     Response.json({ message: ["Invalid name"] }, { status: 400 }),
   );
   await assert.rejects(searchClientsHttp("Da", ""), /Invalid name/);
 });
 
-test("HTTP search reports unavailable backend", async (t) => {
-  t.mock.method(globalThis, "fetch", async () => {
+test("HTTP search reports unavailable backend", async () => {
+  mockFetch(async () => {
     throw new TypeError("Failed to fetch");
   });
   await assert.rejects(
@@ -105,8 +106,8 @@ test("HTTP search reports unavailable backend", async (t) => {
   );
 });
 
-test("DOB HTTP search uses the date endpoint and restores dates", async (t) => {
-  t.mock.method(globalThis, "fetch", async (input: URL) => {
+test("DOB HTTP search uses the date endpoint and restores dates", async () => {
+  mockFetch(async (input: URL) => {
     assert.equal(input.pathname, "/clients/by-dob");
     assert.equal(input.searchParams.get("dateOfBirth"), "2000-02-29");
     assert.equal(input.searchParams.has("firstName"), false);
@@ -123,15 +124,15 @@ test("DOB HTTP search uses the date endpoint and restores dates", async (t) => {
   assert.equal(client.date_of_birth, "2000-02-29");
 });
 
-test("DOB HTTP search surfaces invalid date errors", async (t) => {
-  t.mock.method(globalThis, "fetch", async () =>
+test("DOB HTTP search surfaces invalid date errors", async () => {
+  mockFetch(async () =>
     Response.json({ message: ["Invalid date"] }, { status: 400 }),
   );
   await assert.rejects(searchClientsByDobHttp("2025-02-29"), /Invalid date/);
 });
 
-test("create sends only editable fields, a date-only DOB and restores the result", async (t) => {
-  t.mock.method(globalThis, "fetch", async (url: URL, init: RequestInit) => {
+test("create sends only editable fields, a date-only DOB and restores the result", async () => {
+  mockFetch(async (url: URL, init: RequestInit) => {
     assert.equal(url.pathname, "/clients");
     assert.equal(init.method, "POST");
     const body = JSON.parse(init.body as string);
@@ -168,8 +169,8 @@ test("create sends only editable fields, a date-only DOB and restores the result
   assert.ok(client.updated_at instanceof Date);
 });
 
-test("create preserves employee field errors for the form", async (t) => {
-  t.mock.method(globalThis, "fetch", async () =>
+test("create preserves employee field errors for the form", async () => {
+  mockFetch(async () =>
     Response.json(
       {
         field: "employee_password",
@@ -191,8 +192,8 @@ test("create preserves employee field errors for the form", async (t) => {
   );
 });
 
-test("update sends a partial PATCH with an optional photo and no server-owned fields", async (t) => {
-  t.mock.method(globalThis, "fetch", async (url: URL, init: RequestInit) => {
+test("update sends a partial PATCH with an optional photo and no server-owned fields", async () => {
+  mockFetch(async (url: URL, init: RequestInit) => {
     assert.equal(url.pathname, "/clients/42");
     assert.equal(init.method, "PATCH");
     assert.deepEqual(JSON.parse(init.body as string), {
@@ -219,8 +220,8 @@ test("update sends a partial PATCH with an optional photo and no server-owned fi
   assert.ok(client.updated_at instanceof Date);
 });
 
-test("notes-only PATCH omits photos, IDs and unchanged fields", async (t) => {
-  t.mock.method(globalThis, "fetch", async (_url: URL, init: RequestInit) => {
+test("notes-only PATCH omits photos, IDs and unchanged fields", async () => {
+  mockFetch(async (_url: URL, init: RequestInit) => {
     assert.deepEqual(JSON.parse(init.body as string), {
       client: { notes: "New note" },
       employee_password: "employee-code",
