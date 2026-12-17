@@ -24,10 +24,30 @@ export default defineConfig({
   build: {
     emptyOutDir: true,
   },
-  // Vitest: test files run in Node; component tests will switch to jsdom
+
   test: {
     restoreMocks: true,
-    include: ["src/**/*.test.{ts,tsx,js}"],
-    environment: "node",
+    projects: [
+      // Vitest: test files run in Node
+      {
+        extends: true,
+        test: {
+          name: "unit",
+          include: ["src/**/*.test.{ts,js}"],
+          environment: "node",
+        },
+      },
+
+      // Component tests run in jsdom, a fake browser
+      {
+        extends: true,
+        test: {
+          name: "components",
+          setupFiles: ["src/test/setupComponentTests.ts"],
+          environment: "jsdom",
+          include: ["src/**/*.test.tsx"],
+        },
+      },
+    ],
   },
 });
