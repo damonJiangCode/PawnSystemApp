@@ -5,28 +5,6 @@ import { calculation } from "./calculation";
 const utcDate = (year: number, month: number, day: number) =>
   new Date(Date.UTC(year, month - 1, day, 12, 0, 0));
 
-const shortDate = (date: Date) => date.toISOString().slice(0, 10);
-
-const logCase = (
-  label: string,
-  input: Record<string, unknown>,
-  expected: number,
-  actual: number,
-) => {
-  console.log(
-    JSON.stringify(
-      {
-        case: label,
-        input,
-        expected,
-        actual,
-      },
-      null,
-      2,
-    ),
-  );
-};
-
 describe("calculation", () => {
   it("calculates base interest as 30 percent of pawn amount", () => {
     [
@@ -34,14 +12,12 @@ describe("calculation", () => {
       { amount: 58.9, expected: 17.67 },
     ].forEach(({ amount, expected }) => {
       const actual = calculation.getBaseIntAmt(amount);
-      logCase("base interest", { amount }, expected, actual);
       assert.equal(actual, expected);
     });
   });
 
   it("calculates base pickup as pawn amount plus one interest and one time fee", () => {
     const actual = calculation.getBasePickupAmt(100, 10);
-    logCase("base pickup", { amount: 100, oneTimeFee: 10 }, 140, actual);
     assert.equal(actual, 140);
   });
 
@@ -56,18 +32,6 @@ describe("calculation", () => {
       asOf,
     );
 
-    logCase(
-      "early claim",
-      {
-        amount: 100,
-        oneTimeFee: 10,
-        transactionDate: shortDate(transactionDate),
-        interestPaidMonths: 0,
-        asOf: shortDate(asOf),
-      },
-      120,
-      actual,
-    );
     assert.equal(actual, 120);
   });
 
@@ -82,18 +46,6 @@ describe("calculation", () => {
       asOf,
     );
 
-    logCase(
-      "early claim 7th calendar day",
-      {
-        amount: 201,
-        oneTimeFee: 0,
-        transactionDate: shortDate(transactionDate),
-        interestPaidMonths: 0,
-        asOf: shortDate(asOf),
-      },
-      221.1,
-      actual,
-    );
     assert.equal(actual, 221.1);
   });
 
@@ -108,18 +60,6 @@ describe("calculation", () => {
       asOf,
     );
 
-    logCase(
-      "first 30 days",
-      {
-        amount: 100,
-        oneTimeFee: 10,
-        transactionDate: shortDate(transactionDate),
-        interestPaidMonths: 0,
-        asOf: shortDate(asOf),
-      },
-      140,
-      actual,
-    );
     assert.equal(actual, 140);
   });
 
@@ -134,18 +74,6 @@ describe("calculation", () => {
       asOf,
     );
 
-    logCase(
-      "day 31",
-      {
-        amount: 100,
-        oneTimeFee: 10,
-        transactionDate: shortDate(transactionDate),
-        interestPaidMonths: 0,
-        asOf: shortDate(asOf),
-      },
-      170,
-      actual,
-    );
     assert.equal(actual, 170);
   });
 
@@ -160,18 +88,6 @@ describe("calculation", () => {
       asOf,
     );
 
-    logCase(
-      "paid interest month subtracts from pickup",
-      {
-        amount: 100,
-        oneTimeFee: 10,
-        transactionDate: shortDate(transactionDate),
-        interestPaidMonths: 1,
-        asOf: shortDate(asOf),
-      },
-      140,
-      actual,
-    );
     assert.equal(actual, 140);
   });
 
@@ -186,18 +102,6 @@ describe("calculation", () => {
       asOf,
     );
 
-    logCase(
-      "minimum pickup floor",
-      {
-        amount: 100,
-        oneTimeFee: 10,
-        transactionDate: shortDate(transactionDate),
-        interestPaidMonths: 10,
-        asOf: shortDate(asOf),
-      },
-      110,
-      actual,
-    );
     assert.equal(actual, 110);
   });
 
@@ -240,28 +144,6 @@ describe("calculation", () => {
       laterToday,
     );
 
-    console.log(
-      JSON.stringify(
-        {
-          case: "expire calendar date comparison",
-          input: {
-            dueToday: "2026-05-15 01:00",
-            laterToday: "2026-05-15 23:00",
-            yesterday: "2026-05-14 23:00",
-          },
-          expected: {
-            dueTodayBeforeLaterToday: false,
-            yesterdayBeforeLaterToday: true,
-          },
-          actual: {
-            dueTodayBeforeLaterToday: dueTodayActual,
-            yesterdayBeforeLaterToday: yesterdayActual,
-          },
-        },
-        null,
-        2,
-      ),
-    );
     assert.equal(dueTodayActual, false);
     assert.equal(yesterdayActual, true);
   });
