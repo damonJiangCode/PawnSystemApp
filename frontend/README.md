@@ -13,16 +13,17 @@ frontend/src/
 ├── api/          # One file per server module, plus http.ts and window.ts
 ├── lib/          # Pure functions: formatting, dates, form errors, money previews, printing
 ├── styles/       # Shared sizes, button styles and colors
-└── test/         # Test helpers, such as mockFetch
+└── test/         # Test helpers: mockFetch and the component test setup
 ```
 
 ## Rules
 
 - A page or window keeps its own hooks, tables, handlers and helpers in its folder. A dialog used
   by one window stays with it; shared dialogs go in `dialogs/`.
-- Tests sit next to the file: `<name>.test.ts`. They run on Vitest (`vite.config.ts`, `test`
-  section), which restores mocks after each test. API tests fake the server with `mockFetch` from
-  `test/mockFetch.ts`.
+- Tests sit next to the file and run on Vitest (`vite.config.ts`, `test` section), which restores
+  mocks after each test. Unit tests (`<name>.test.ts`) run in Node; API tests fake the server with
+  `mockFetch` from `test/mockFetch.ts`. Component tests (`<name>.test.tsx`) run in jsdom with
+  React Testing Library; `test/setupComponentTests.ts` empties the page after each test.
 - Folders kebab-case, components `PascalCase.tsx`, hooks `useX.ts`, others `camelCase.ts`. No
   dotted names, at most three folder levels.
 - Screens call the API object for a server module, such as `clientApi` from `api/client.ts`.
