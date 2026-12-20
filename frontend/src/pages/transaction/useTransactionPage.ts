@@ -153,11 +153,9 @@ export const useTransactionPage = ({
           err instanceof Error ? err.message : "Unable to load tickets.",
         );
       } finally {
-        if (!active) {
-          return;
+        if (active) {
+          setTicketsLoading(false);
         }
-
-        setTicketsLoading(false);
       }
     };
 
@@ -290,11 +288,9 @@ export const useTransactionPage = ({
           err instanceof Error ? err.message : "Unable to load items.",
         );
       } finally {
-        if (!active) {
-          return;
+        if (active) {
+          setItemsLoading(false);
         }
-
-        setItemsLoading(false);
       }
     };
 

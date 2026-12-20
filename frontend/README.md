@@ -66,6 +66,7 @@ From the repository root. `npm run dev` starts the whole app.
 ```bash
 npm run dev -w frontend
 npm run typecheck -w frontend
+npm run lint -w frontend
 npm test -w frontend             # run all tests once (also used by CI)
 npm run test:watch -w frontend   # rerun affected tests on every save
 npm run build -w frontend

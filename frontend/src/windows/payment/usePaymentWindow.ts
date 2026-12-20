@@ -61,8 +61,10 @@ export const usePaymentWindow = () => {
     string | null
   >(null);
   const [ticketSearchDialogOpen, setTicketSearchDialogOpen] = useState(false);
-  const [pickupHoldRows, setPickupHoldRows] = useState<PaymentTicketRow[]>([]);
-  const pickupHoldActionRef = useRef<(() => void) | null>(null);
+  const [pickupHold, setPickupHold] = useState<{
+    rows: PaymentTicketRow[];
+    onContinue: () => void;
+  } | null>(null);
   const [statusSeverity, setStatusSeverity] =
     useState<PaymentStatusSeverity>("info");
   const clientNumber = Number(paymentWindowInput.clientNumber);
@@ -102,8 +104,7 @@ export const usePaymentWindow = () => {
     rows: PaymentTicketRow[],
     onContinue: () => void,
   ) => {
-    pickupHoldActionRef.current = onContinue;
-    setPickupHoldRows(rows);
+    setPickupHold({ rows, onContinue });
   };
   const rowHandlers = createPaymentRowHandlers({
     mode,
@@ -404,15 +405,12 @@ export const usePaymentWindow = () => {
   };
 
   const closePickupHoldDialog = () => {
-    pickupHoldActionRef.current = null;
-    setPickupHoldRows([]);
+    setPickupHold(null);
   };
 
   const continuePickupHold = () => {
-    const action = pickupHoldActionRef.current;
-    pickupHoldActionRef.current = null;
-    setPickupHoldRows([]);
-    action?.();
+    setPickupHold(null);
+    pickupHold?.onContinue();
   };
 
   const handleModeChange = (nextMode: PaymentMode) => {
@@ -528,7 +526,7 @@ export const usePaymentWindow = () => {
       ticketSearchDialogOpen,
       ticketSearchSelectionConflictMessage,
       ticketSearchConfirmLabel,
-      pickupHoldRows,
+      pickupHoldRows: pickupHold?.rows ?? [],
       pickupSummaryAmount,
       extensionSummaryAmount,
       totalSummaryAmount,

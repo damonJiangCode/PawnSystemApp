@@ -57,9 +57,10 @@ export const useClientSearch = (
           err instanceof Error ? err.message : "Unable to search clients.",
         );
       } finally {
-        if (controller.signal.aborted) return;
-        setLoading(false);
-        setHasCompletedSearch(true);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+          setHasCompletedSearch(true);
+        }
       }
     };
     void run();
