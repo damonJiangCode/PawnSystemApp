@@ -12,9 +12,7 @@ interface AddressFieldsProps {
   cityError?: string;
   provinceError?: string;
   countryError?: string;
-  onChange: (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
-  ) => void;
+  onChange: (e: { target: { name: string; value: string } }) => void;
 }
 
 const AddressFields: React.FC<AddressFieldsProps> = ({
@@ -109,7 +107,9 @@ const AddressFields: React.FC<AddressFieldsProps> = ({
     setProvince(e.target.value);
     onChange(e);
     const cities = citiesByProvince[e.target.value] || [];
-    setCity(cities[0] || "");
+    const nextCity = cities[0] || "";
+    setCity(nextCity);
+    onChange({ target: { name: "city", value: nextCity } });
   };
 
   const handleCountryChange = (e: React.ChangeEvent<HTMLInputElement>) => {

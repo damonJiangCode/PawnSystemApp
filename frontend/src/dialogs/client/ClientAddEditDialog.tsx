@@ -128,9 +128,9 @@ const ClientAddEditDialog: React.FC<ClientAddEditDialogProps> = (props) => {
     return () => cancelAnimationFrame(frame);
   }, [open, isEditMode, showPasswordDialog]);
 
-  const handleInputChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
-  ) => {
+  const handleInputChange = (e: {
+    target: { name: string; value: string };
+  }) => {
     const { name, value } = e.target;
     const nextValue =
       name === "last_name" || name === "first_name" || name === "middle_name"
