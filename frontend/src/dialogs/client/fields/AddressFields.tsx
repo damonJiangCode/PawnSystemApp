@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useEffectEvent } from "react";
 import { Box, TextField, MenuItem } from "@mui/material";
 import { referenceApi } from "../../../api/reference";
 
@@ -41,6 +41,9 @@ const AddressFields: React.FC<AddressFieldsProps> = ({
     Record<string, string[]>
   >({});
 
+  // reads the latest selection without making the effect reload the cities
+  const getCurrentAddress = useEffectEvent(() => ({ city, province }));
+
   // fetch cities and provinces
   useEffect(() => {
     let active = true;
@@ -49,6 +52,8 @@ const AddressFields: React.FC<AddressFieldsProps> = ({
       try {
         const data = await referenceApi.loadCities();
         if (!active) return;
+
+        const { city, province } = getCurrentAddress();
 
         setProvinces(data.provinces);
         setCitiesByProvince(data.citiesByProvince);

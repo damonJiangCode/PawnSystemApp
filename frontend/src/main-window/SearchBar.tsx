@@ -52,7 +52,7 @@ const SearchBar: React.FC<SearchBarProps> = ({
     });
 
     return () => cancelAnimationFrame(frame);
-  }, []);
+  }, [lastNameInputRef]);
 
   const handleSearch = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();

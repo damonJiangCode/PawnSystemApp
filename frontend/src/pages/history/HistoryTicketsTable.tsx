@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useEffectEvent } from "react";
 import { Box, IconButton, Typography } from "@mui/material";
 import {
   FirstPage,
@@ -243,14 +243,19 @@ const HistoryTicketsTable: React.FC<HistoryTicketsTableProps> = ({
     [],
   );
 
+  const getSelectedTicketNumber = useEffectEvent(
+    () => selectedTicket?.ticket_number,
+  );
+
   React.useEffect(() => {
     if (!tickets.length) {
       return;
     }
 
-    const selectedIndex = selectedTicket?.ticket_number
+    const selectedTicketNumber = getSelectedTicketNumber();
+    const selectedIndex = selectedTicketNumber
       ? tickets.findIndex(
-          (ticket) => ticket.ticket_number === selectedTicket.ticket_number,
+          (ticket) => ticket.ticket_number === selectedTicketNumber,
         )
       : -1;
     const targetIndex = selectedIndex >= 0 ? selectedIndex : tickets.length - 1;

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import type { Item } from "@pawnsystem/shared/models/item.model";
 import type { Ticket } from "@pawnsystem/shared/models/ticket.model";
 import { itemApi } from "../../api/item";
@@ -54,8 +54,12 @@ export const useTransactionPage = ({
     [],
   );
   const [statusMessage, setStatusMessage] = useState("");
+  const hasSelectedTicket = Boolean(selectedTicket?.ticket_number);
+  const displayedItems = useMemo(
+    () => (hasSelectedTicket ? items : []),
+    [hasSelectedTicket, items],
+  );
   const loading = ticketsLoading || itemsLoading;
-  const displayedItems = selectedTicket?.ticket_number ? items : [];
   const ticketHandlers = createTransactionTicketHandlers({
     client,
     selectedTicket,

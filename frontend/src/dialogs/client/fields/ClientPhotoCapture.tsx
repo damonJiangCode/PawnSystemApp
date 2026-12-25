@@ -21,6 +21,7 @@ const ClientPhotoCapture: React.FC<ClientPhotoCaptureProps> = (props) => {
   useEffect(() => {
     // check whether the dialog is closed already
     let disposed = false;
+    const video = videoRef.current;
 
     if (active) {
       navigator.mediaDevices
@@ -33,7 +34,7 @@ const ClientPhotoCapture: React.FC<ClientPhotoCaptureProps> = (props) => {
           }
 
           streamRef.current = stream;
-          if (videoRef.current) videoRef.current.srcObject = stream;
+          if (video) video.srcObject = stream;
         })
         .catch((err) => {
           if (disposed) {
@@ -48,7 +49,7 @@ const ClientPhotoCapture: React.FC<ClientPhotoCaptureProps> = (props) => {
         streamRef.current.getTracks().forEach((track) => track.stop());
         streamRef.current = null;
       }
-      if (videoRef.current) videoRef.current.srcObject = null;
+      if (video) video.srcObject = null;
     }
 
     return () => {
@@ -58,7 +59,7 @@ const ClientPhotoCapture: React.FC<ClientPhotoCaptureProps> = (props) => {
         streamRef.current.getTracks().forEach((track) => track.stop());
         streamRef.current = null;
       }
-      if (videoRef.current) videoRef.current.srcObject = null;
+      if (video) video.srcObject = null;
     };
   }, [active]);
 
